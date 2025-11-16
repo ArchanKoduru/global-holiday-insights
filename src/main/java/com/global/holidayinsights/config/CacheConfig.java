@@ -14,14 +14,14 @@ public class CacheConfig {
     public Caffeine<Object,Object> caffeineConfig() {
         return Caffeine.newBuilder()
                 .maximumSize(500)
-                .expireAfterWrite(10, TimeUnit.MINUTES);
+                .expireAfterWrite(1, TimeUnit.HOURS); // longer TTL for holidays
     }
 
     @Bean
     public CacheManager cacheManager(Caffeine<Object,Object> caffeine) {
         CaffeineCacheManager manager = new CaffeineCacheManager("holidaysByYearAndCountry");
         manager.setCaffeine(caffeine);
+        manager.setAllowNullValues(false);
         return manager;
     }
 }
-

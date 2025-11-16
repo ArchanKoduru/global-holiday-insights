@@ -1,0 +1,19 @@
+server:
+  port: 8080
+
+nagerdate:
+  base-url: https://date.nager.at/api/v3
+
+holiday:
+  paths:
+    last-holidays: "/api/v1/holidays/{countryCode}/last-3"
+    count-not-weekend: "/api/v1/holidays/count-not-weekend"
+    common-holidays: "/api/v1/holidays/{year}/common"
+  cache:
+    name: "holidaysByYearAndCountry"
+    ttl-minutes: 60
+    max-size: 500
+
+spring:
+  cache:
+    type: caffeine
