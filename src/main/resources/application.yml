@@ -1,0 +1,15 @@
+server:
+  port: 8080
+
+nagerdate:
+  base-url: https://date.nager.at/api/v3
+
+spring:
+  cache:
+    type: caffeine
+  main:
+    allow-bean-definition-overriding: false
+
+# Caffeine config
+caffeine:
+  spec: maximumSize=500,expireAfterWrite=10m
