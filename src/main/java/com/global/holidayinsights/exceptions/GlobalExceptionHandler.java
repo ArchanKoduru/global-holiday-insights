@@ -1,6 +1,5 @@
 package com.global.holidayinsights.exceptions;
 
-import com.global.holidayinsights.client.NagerDateClient.NagerClientException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.reactive.function.client.WebClientResponseException;

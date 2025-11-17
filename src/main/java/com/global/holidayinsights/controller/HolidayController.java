@@ -3,15 +3,19 @@ package com.global.holidayinsights.controller;
 import com.global.holidayinsights.dto.CountRequest;
 import com.global.holidayinsights.dto.HolidayDto;
 import com.global.holidayinsights.service.HolidayService;
+import jakarta.validation.constraints.Pattern;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Mono;
+import jakarta.validation.constraints.Min;
 
 import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/holidays")
+@Validated
 public class HolidayController {
 
     private final HolidayService service;
@@ -21,7 +25,9 @@ public class HolidayController {
     }
 
     @GetMapping("/{countryCode}/last/{limit}")
-    public Mono<ResponseEntity<List<HolidayDto>>> lastHolidays(@PathVariable String countryCode,  @PathVariable int limit) {
+    public Mono<ResponseEntity<List<HolidayDto>>> lastHolidays(
+            @PathVariable @Pattern(regexp="^[A-Za-z]{2}$", message="countryCode must be 2 letters") String countryCode,
+            @PathVariable @Min(1) int limit) {
         return service.lastHolidays(countryCode.toUpperCase(), limit).map(ResponseEntity::ok);
     }
 

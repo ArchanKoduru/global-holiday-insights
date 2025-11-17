@@ -2,7 +2,9 @@ server:
   port: 8080
 
 nagerdate:
-  base-url: https://date.nager.at/api/v3
+  base-url: "https://date.nager.at/api/v3"
+  connect-timeout-ms: 2000
+  read-timeout-ms: 5000
 
 holiday:
   paths:
@@ -17,3 +19,11 @@ holiday:
 spring:
   cache:
     type: caffeine
+
+springdoc:
+  api-docs:
+    enabled: true
+  enable-spring-security: false
+  cache:
+    disabled: false
+
