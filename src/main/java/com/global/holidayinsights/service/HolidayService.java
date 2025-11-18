@@ -20,7 +20,6 @@ public class HolidayService {
 
     private static final Logger log = LoggerFactory.getLogger(HolidayService.class);
 
-
     private final NagerDateClient client;
 
     public HolidayService(NagerDateClient client) {
@@ -28,22 +27,50 @@ public class HolidayService {
     }
 
     /**
-     * Returns the last celebrated n holidays for a country (searching current year and previous if needed)
+     * Returns the last celebrated n holidays for a country.
+     * Always fetches current year, uses cached previous year only if needed.
      */
     public Mono<List<HolidayDto>> lastHolidays(String countryCode, int limit) {
-        System.out.println("Requesting: " + client.toString() + " " + countryCode);
         LocalDate today = LocalDate.now(ZoneId.of("UTC"));
         int currentYear = today.getYear();
+        int previousYear = currentYear - 1;
 
-        return Flux.concat(
-                        client.getPublicHolidays(currentYear, countryCode),
-                        client.getPublicHolidays(currentYear - 1, countryCode)
-                )
-                .filter(h -> !h.date().isAfter(today))
-                .sort(Comparator.comparing(HolidayDto::date).reversed())
-                .take(limit)
-                .collectList()
+        return holidaysForYear(countryCode, currentYear, today)
+                .flatMap(currentYearHolidays -> {
+                    if (currentYearHolidays.size() >= limit) {
+                        return Mono.just(currentYearHolidays.subList(0, limit));
+                    }
+                    int remaining = limit - currentYearHolidays.size();
+                    return holidaysForYearCached(countryCode, previousYear, today)
+                            .map(prevYearHolidays -> {
+                                List<HolidayDto> combined = new ArrayList<>(currentYearHolidays);
+                                combined.addAll(prevYearHolidays);
+                                return combined.stream().limit(limit).toList();
+                            });
+                })
                 .doOnError(ex -> log.warn("Error fetching last holidays for {}: {}", countryCode, ex.getMessage()));
+    }
+
+    /**
+     * Fetches holidays for a given year up to 'today', sorted descending.
+     * Always fetches from API (no cache).
+     */
+    private Mono<List<HolidayDto>> holidaysForYear(String countryCode, int year, LocalDate today) {
+        return client.getPublicHolidays(year, countryCode)
+                .filter(h -> !h.date().isAfter(today))
+                .collectList()
+                .map(list -> list.stream()
+                        .sorted(Comparator.comparing(HolidayDto::date).reversed())
+                        .toList());
+    }
+
+    /**
+     * Fetches holidays for a given year up to 'today', sorted descending.
+     * Cached using countryCode + year as key.
+     */
+    @Cacheable(value = "holidaysByYearAndCountry", key = "#countryCode + '_' + #year")
+    public Mono<List<HolidayDto>> holidaysForYearCached(String countryCode, int year, LocalDate today) {
+        return holidaysForYear(countryCode, year, today);
     }
 
     /**
@@ -56,20 +83,15 @@ public class HolidayService {
                                 .map(count -> Map.entry(code, count))
                 )
                 .collectList()
-                .map(list -> {
-                    // Specify generics explicitly
-                    return list.stream()
-                            .<Map.Entry<String, Integer>>sorted(Map.Entry.comparingByValue(Comparator.reverseOrder()))
-                            .collect(Collectors.toMap(
-                                    Map.Entry::getKey,
-                                    Map.Entry::getValue,
-                                    (a, b) -> a,
-                                    LinkedHashMap::new
-                            ));
-                });
+                .map(list -> list.stream()
+                        .<Map.Entry<String, Integer>>sorted(Map.Entry.comparingByValue(Comparator.reverseOrder()))
+                        .collect(Collectors.toMap(
+                                Map.Entry::getKey,
+                                Map.Entry::getValue,
+                                (a, b) -> a,
+                                LinkedHashMap::new
+                        )));
     }
-
-
 
     @Cacheable(value = "holidaysByYearAndCountry", key = "#year + '_' + #countryCode")
     public Mono<Integer> getNonWeekendHolidaysForYearAndCountry(int year, String countryCode) {
@@ -86,7 +108,7 @@ public class HolidayService {
     }
 
     /**
-     * Returns list of holidays celebrated in both countries with local names
+     * Returns list of holidays celebrated in both countries with local names.
      */
     public Mono<List<CommonHoliday>> commonHolidays(int year, String c1, String c2) {
         Mono<List<HolidayDto>> list1 = client.getPublicHolidays(year, c1).collectList();

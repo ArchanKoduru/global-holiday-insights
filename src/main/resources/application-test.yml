@@ -1,0 +1,20 @@
+server:
+  port: 0   # random port to avoid collisions
+
+nagerdate:
+  base-url: "http://localhost:0"  # placeholder, will be overridden by WireMock
+  connect-timeout-ms: 500
+  read-timeout-ms: 1000
+
+holiday:
+  cache:
+    name: "holidaysByYearAndCountry"
+    ttl-minutes: 1
+    max-size: 10
+
+spring:
+  cache:
+    type: caffeine
+
+springdoc:
+  api-docs.enabled: false

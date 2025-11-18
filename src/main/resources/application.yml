@@ -23,7 +23,5 @@ spring:
 springdoc:
   api-docs:
     enabled: true
-  enable-spring-security: false
-  cache:
-    disabled: false
-
+    cache:
+      disabled: false
